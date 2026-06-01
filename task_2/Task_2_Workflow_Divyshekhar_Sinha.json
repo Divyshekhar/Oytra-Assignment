@@ -1,0 +1,246 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2852e98c-6885-482a-bff9-d0a1b07337a4",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6fa8be47-dc61-477d-87ed-3a8c4a9a3b00",
+      "name": "HTTP Request",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each on\nconst items = $input.all();\n// for (const item of $input.all()) {\n//   item.json.myNewField = 1;\n// }\n\n// return $input.all();\nreturn items.slice(0, 5).map(item => ({\n  json: {\n    id: item.json.id,\n    name: item.json.name,\n    symbol: item.json.symbol,\n    price: item.json.current_price,\n    market_cap: item.json.market_cap,\n    change_24h: item.json.price_change_percentage_24h\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "fd0865f6-b4bd-4046-ad9e-7506a693ba01",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.coingecko.com/api/v3/coins/{{$json.id}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "7879b51f-62c0-4e0f-8f58-648734a3c884",
+      "name": "HTTP Request1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4b8cdcc8-e037-4a5c-b755-0dcc659184ef",
+              "leftValue": "={{$json.market_data.price_change_percentage_24h}}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "3b9cbe03-ca35-4083-b0d6-1ec4aab40c7b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "842b0b20-a83b-4c14-a066-b54bc8772882",
+              "name": "status",
+              "value": "Alert Generated",
+              "type": "string"
+            },
+            {
+              "id": "745057ed-0e3f-42f0-ad79-ef14733b2500",
+              "name": "coin",
+              "value": "={{$json.name}}",
+              "type": "string"
+            },
+            {
+              "id": "a3a4a9d8-a121-48a3-b123-360e65828153",
+              "name": "change",
+              "value": "={{$json.market_data.price_change_percentage_24h}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "72d68833-83de-4297-b80d-55837782ef64",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aeee1baa-6044-49a9-97eb-15477bb1e48c",
+              "name": "status",
+              "value": "No Alert",
+              "type": "string"
+            },
+            {
+              "id": "c0fae2e7-d5f8-44c7-a446-9d1805eba641",
+              "name": "coin",
+              "value": "={{$json.name}}",
+              "type": "string"
+            },
+            {
+              "id": "b8f39e0d-c5a5-4f48-a4b1-f9bb8d2e3f5c",
+              "name": "change",
+              "value": "={{$json.market_data.price_change_percentage_24h}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        96
+      ],
+      "id": "4489293d-9136-49b8-8694-d5adbc653a14",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "62d94615-ddaf-468e-b76f-a81dd50ae582",
+  "meta": {
+    "instanceId": "e43d280495ecdb0105fcf6efb120cb7bac47abddb5a554637ad8ada9e4eaf34f"
+  },
+  "id": "vJ2KQJsTZjlDxbqT",
+  "tags": []
+}
